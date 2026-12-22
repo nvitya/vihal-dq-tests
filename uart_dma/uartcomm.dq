@@ -1,0 +1,188 @@
+/*
+ *  file:     uartcomm.dq
+ *  brief:    Realistic example for UART communication using DMA
+ *
+ *            The RX bytes are received with DMA using a circular buffer
+ *            These bytes are then collected into the rx message buffer (the messages
+ *            might be chunked) for processing
+ *            The responses are added to the Tx Buffer which will be sent using DMA
+ *
+ *            open a terminal to the board UART (baudrate 115200, 8 bit data, 1 stop bit)
+ *
+ *  date:     2021-11-06
+ *  authors:  nvitya
+*/
+
+use vihal/hwuart
+use vihal/hwdma
+
+// you might choose the rx buffer much bigger (like 512), it is relative small here
+// to test the circular DMA buffers
+const UARTCOMM_RXBUF_SIZE  : uint = 128  // circular buffer
+const UARTCOMM_TXBUF_SIZE  : uint = 256  // one tx response must fit into it, allocated two times
+
+const UARTCOMM_MAX_RX_MSG_LEN : uint = 64  // maximal length of a parsed message
+
+object TUartComm:
+public
+    initialized      : bool = false
+
+    uart             : OHwUart = nil
+
+    dmaxfer_tx       : SHwDmaTransfer
+    dmaxfer_rx       : SHwDmaTransfer
+
+    rxmsglen         : uint16 = 0
+    rxdmapos         : uint16 = 0
+
+    txbufwr          : uint16 = 0
+    txlen            : uint16 = 0
+
+    rxmsgbuf         : [UARTCOMM_MAX_RX_MSG_LEN] byte  // parsed message buffer
+    rxdmabuf         : [UARTCOMM_RXBUF_SIZE] byte      // circular buffer, might contain more messages
+    txbuf            : [2] [UARTCOMM_TXBUF_SIZE] byte
+
+    func Init(auart : OHwUart) -> bool ..
+    func Run() ..  // processes Rx and Tx
+
+    func AddTx(asrc : pointer, len : uint) -> uint ..  // returns the amount actually written
+    func StartSendTxBuffer() ..
+    func TxAvailable() -> uint  [[inline]]:
+        return SizeOf(txbuf[0]) - txlen
+    endfunc
+
+public  // Example text protocol
+    func AddTxMessage(fmt : strslice, args : varargs) ..
+
+endobject
+
+var g_uartcomm <- TUartComm()
+
+
+implementation
+
+
+use vihal/platform
+
+
+// the TUartComm::InitHw() are moved to the board_pins.cpp
+
+func TUartComm.Init(auart : OHwUart) -> bool:
+    use *
+    initialized = false
+
+    uart = auart
+    if uart.txdma == nil  or uart.rxdma == nil:
+        return false
+    endif
+
+    // start the DMA receive with circular DMA buffer
+    rxdmapos = 0
+    dmaxfer_rx.bytewidth = 1
+    dmaxfer_rx.count = SizeOf(rxdmabuf)
+    dmaxfer_rx.dstaddr = %rxdmabuf[0]
+    dmaxfer_rx.flags = DMATR_CIRCULAR
+    uart.DmaStartRecv(dmaxfer_rx)
+
+    rxmsglen = 0
+    txlen = 0
+
+    // Send some wellcome message
+    AddTxMessage("\r\n-------------------------------\r\n", [])
+    AddTxMessage("VIHAL UART DMA DEMO\r\n", [])
+    AddTxMessage("BOARD: {}\r\n", BOARD_NAME)
+    AddTxMessage("Enter some text (not echoed as you type) and press enter!\r\n", [])
+    StartSendTxBuffer()  // send it with DMA now
+
+    initialized = true
+    return true
+endfunc
+
+func TUartComm.AddTx(asrc : pointer, len : uint) -> uint:  // returns the amount actually written
+    var available : uint = TxAvailable()
+    if 0 == available:
+        return 0
+    endif
+
+    if len > available:
+        len = available
+    endif
+
+    var srcp : ^uint8 = ^uint8(asrc)
+    var dstp : ^uint8 = %txbuf[txbufwr][txlen]
+    var endp : ^uint8 = dstp + len
+    while dstp < endp:
+        dstp^ = srcp^
+        ++dstp
+        ++srcp
+    endwhile
+
+    txlen += len
+
+    return len
+endfunc
+
+func TUartComm.AddTxMessage(fmt : strslice, args : varargs):
+    // allocate format buffer on the stack:
+    var fmtbuf : embstr(256)
+    fmtbuf.AddFmt(fmt, args)
+    if fmtbuf.length > 0:
+        AddTx(%fmtbuf[0], fmtbuf.length)
+    endif
+endfunc
+
+func TUartComm.StartSendTxBuffer():
+    if txlen <> 0 and not uart.txdma.Active():
+        // setup the TX DMA and flip the buffer
+
+        dmaxfer_tx.flags = 0
+        dmaxfer_tx.bytewidth = 1
+        dmaxfer_tx.count = txlen
+        dmaxfer_tx.srcaddr = %txbuf[txbufwr][0]
+
+        uart.DmaStartSend(dmaxfer_tx)
+
+        // change the buffer
+        txbufwr =xor= 1
+        txlen = 0
+    endif
+endfunc
+
+func TUartComm.Run():
+    // RX processing
+    var newrxdmapos : uint16 = SizeOf(rxdmabuf) - uart.rxdma.Remaining()
+    if newrxdmapos >= SizeOf(rxdmabuf):
+        // fix for Remaining() == 0 (sometimes the linked list operation is processed only later)
+        newrxdmapos = 0
+    endif
+
+    while rxdmapos <> newrxdmapos:
+        var b : uint8 = rxdmabuf[rxdmapos]
+        if 13 == b:
+            AddTxMessage("You entered: \"", [])
+            AddTx(%rxmsgbuf[0], rxmsglen)
+            AddTxMessage("\"\r\n", [])
+
+            AddTxMessage("[RX DMA POS={}]\r\n", rxdmapos)
+
+            rxmsglen = 0
+        elif 8 == b:  // backspace
+            if rxmsglen > 0:
+                --rxmsglen
+            endif
+        elif b >= 32:  // add to the rx message length
+            if rxmsglen < SizeOf(rxmsgbuf):
+                rxmsgbuf[rxmsglen] = b
+                ++rxmsglen
+            endif
+        endif
+
+        ++rxdmapos
+        if rxdmapos >= SizeOf(rxdmabuf):
+            rxdmapos = 0
+        endif
+    endwhile
+
+    // Sending buffered tx messages
+    StartSendTxBuffer()
+endfunc

@@ -1,0 +1,7 @@
+{
+  "dq.debugTarget": "uart_dma_nucleo_f746",
+  "dq.debugCwd":    ".",
+
+  "dq.languageServerProject": "uart_dma_nucleo_f746.dqproj",
+  "dq.languageServerPath": "dq-comp"
+}

@@ -1,0 +1,24 @@
+// DQ project file for the "uart_dma" test
+
+var VIHAL = PackagePath('vihal')
+
+main      = 'uart_dma.dq'
+output    = '\{PROJECT_NAME}.elf'
+build_tag = '\{PROJECT_NAME}'
+
+link     = true
+
+optlevel  = 1
+lto       = true
+debuginfo = true
+
+exceptions  = false
+target      = 'arm_m7f-bare'
+linkerpath  = '\{VIHAL}/core/ld'
+linkoption  = '--gc-sections'
+pkg_path    = './boardpkg'
+linkscript  = '\{VIHAL}/armm/stm32/f7/STM32F750x8_ram.ld'
+
+linkoption = '--Map=\{PROJECT_NAME}.map'
+
+define BOARD_NUCLEO_F746

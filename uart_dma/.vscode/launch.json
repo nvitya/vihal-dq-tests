@@ -1,0 +1,40 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "configured_cortex-m_debug",
+            "type": "cortex-debug",
+            "request": "launch",
+
+            "servertype": "external",
+            "gdbTarget": "localhost:2331",
+
+            "device": "Cortex-M7",
+            "interface": "swd",
+
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/${config:dq.debugTarget}.elf",
+
+            "gdbPath": "/usr/bin/gdb-multiarch",
+            "objdumpPath": "/usr/bin/llvm-objdump",
+
+            "preLaunchTask": "configured_task",
+
+            "overrideLaunchCommands": [
+                "monitor reset",
+                "-target-download",
+                "set $pc = soft_entry"
+            ],
+
+            "overrideResetCommands": [
+                "monitor reset",
+                "set $pc = soft_entry"
+            ],
+
+            "runToEntryPoint": "_start",
+            "showDevDebugOutput": "raw"
+        }
+    ]
+
+
+}
