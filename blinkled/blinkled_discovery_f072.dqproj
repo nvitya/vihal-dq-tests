@@ -2,7 +2,7 @@
 
 var VIHAL = PackagePath('vihal')
 
-main      = 'blinkled.dq'
+main      = 'src/blinkled.dq'
 output    = '\{PROJECT_NAME}.elf'
 build_tag = '\{PROJECT_NAME}'
 

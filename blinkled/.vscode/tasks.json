@@ -9,10 +9,7 @@
             "blinkled_min_f103.dqproj"
         ],
         "problemMatcher": "$dq",
-        "group": {
-            "kind": "build",
-            "isDefault": true
-        }
+        "group": "build"
     },
     {
         "label": "blinkled: NUCLEO_F746",
@@ -33,7 +30,10 @@
         "type": "shell",
         "command": "dq-comp blinkled_discovery_f072.dqproj",
         "problemMatcher": [],
-        "group": "build"
+        "group": {
+            "kind": "build",
+            "isDefault": true
+        }
     }
 ]
 }

@@ -2,7 +2,7 @@
 
 var VIHAL = PackagePath('vihal')
 
-main      = 'uart.dq'
+main      = 'src/uart.dq'
 output    = '\{PROJECT_NAME}.elf'
 build_tag = '\{PROJECT_NAME}'
 

@@ -7,7 +7,7 @@
             "request": "launch",
 
             "servertype": "external",
-            "gdbTarget": "localhost:2331",
+            "gdbTarget": "localhost:3333",
 
             "device": "Cortex-M7",
             "interface": "swd",
