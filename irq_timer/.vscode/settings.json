@@ -1,0 +1,7 @@
+{
+  "dq.debugTarget": "irq_timer_nucleo_f746",
+  "dq.debugCwd":    ".",
+
+  "dq.languageServerProject": "irq_timer_nucleo_f746.dqproj",
+  "dq.languageServerPath": "dq-comp"
+}

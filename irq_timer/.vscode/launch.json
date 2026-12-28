@@ -1,0 +1,39 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "OpenOCD-Flash: configured",
+            "type": "cortex-debug",
+            "request": "launch",
+
+            "servertype": "external",
+            "gdbTarget": "localhost:3333",
+
+            "device": "Cortex-M7",
+            "interface": "swd",
+
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/${config:dq.debugTarget}.elf",
+
+            "gdbPath": "/usr/bin/gdb-multiarch",
+            "objdumpPath": "/usr/bin/llvm-objdump",
+
+            "preLaunchTask": "configured_task",
+
+            "overrideLaunchCommands": [
+                "monitor reset halt",
+                "-target-download",
+                "set $pc = soft_entry"
+            ],
+
+            "overrideResetCommands": [
+                "monitor reset halt",
+                "set $pc = soft_entry"
+            ],
+
+            "breakAfterReset": false,
+            "showDevDebugOutput": "raw"
+        }
+    ]
+
+}

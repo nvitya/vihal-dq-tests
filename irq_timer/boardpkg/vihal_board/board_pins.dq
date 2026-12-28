@@ -1,0 +1,63 @@
+
+use vihal/platform
+//use vihal/clockcnt
+use vihal/hwpins
+use vihal/hwuart
+
+var conuart <- OHwUart()
+
+var g_mscounter : uint = 0
+
+#ifdef CPU_ARMM  // common solution for all ARM Cortex-M
+
+func SysTick_Handler()  [[cexport, interrupt, used]] :  // IRQ handler, "cexport attribute required"
+    ++g_mscounter
+endfunc
+
+func ArmSysTickInit():
+    SysTick_Config(SystemCoreClock div 1000)
+endfunc
+
+#endif
+
+
+#ifdef BOARD_NUCLEO_F746
+
+const LED_COUNT : int = 3
+
+var led1 <- OGpioPin(PORTNUM_B,  0, false)
+var led2 <- OGpioPin(PORTNUM_B,  7, false)
+var led3 <- OGpioPin(PORTNUM_B, 14, false)
+
+func BoardPinsInit():
+    led1.Setup(PINCFG_OUTPUT)
+    led2.Setup(PINCFG_OUTPUT)
+    led3.Setup(PINCFG_OUTPUT)
+
+    // USART3: Stlink USB / Serial converter
+    PinSetup(PORTNUM_D, 8,  PINCFG_OUTPUT | PINCFG_AF_7)  // USART3_TX: PD.8
+    PinSetup(PORTNUM_D, 9,  PINCFG_INPUT  | PINCFG_AF_7)  // USART3_RX: Pd.9
+    conuart.Init(3) // USART3
+
+    ArmSysTickInit()
+endfunc
+
+#elifdef BOARD_DISCOVERY_F072
+
+const LED_COUNT : int = 4
+
+var led1 <- OGpioPin(PORTNUM_C, 6, false)
+var led2 <- OGpioPin(PORTNUM_C, 8, false)
+var led3 <- OGpioPin(PORTNUM_C, 9, false)
+var led4 <- OGpioPin(PORTNUM_C, 7, false)
+
+func BoardPinsInit():
+    led1.Setup(PINCFG_OUTPUT)
+    led2.Setup(PINCFG_OUTPUT)
+    led3.Setup(PINCFG_OUTPUT)
+    led4.Setup(PINCFG_OUTPUT)
+endfunc
+
+#else
+  #error "Unhandled board"
+#endif
