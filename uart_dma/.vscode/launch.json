@@ -2,7 +2,7 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "configured_cortex-m_debug",
+            "name": "OpenOCD-Flash: configured",
             "type": "cortex-debug",
             "request": "launch",
 
@@ -21,20 +21,19 @@
             "preLaunchTask": "configured_task",
 
             "overrideLaunchCommands": [
-                "monitor reset",
+                "monitor reset halt",
                 "-target-download",
                 "set $pc = soft_entry"
             ],
 
             "overrideResetCommands": [
-                "monitor reset",
+                "monitor reset halt",
                 "set $pc = soft_entry"
             ],
 
-            "runToEntryPoint": "_start",
+            "breakAfterReset": false,
             "showDevDebugOutput": "raw"
         }
     ]
-
 
 }
