@@ -1,0 +1,19 @@
+
+func TestSpiFlash() ..
+
+implementation
+
+use print
+use vihal_board/board_pins
+
+var rxbuf : [64] byte
+
+func TestSpiFlash():
+    PrintLn('Testing SPI Flash')
+
+    fl_qspi.StartReadData(0x9F, 0, %rxbuf[0], 4)
+    fl_qspi.WaitFinish()
+
+    PrintLn('Flash ID = {02X} {02X} {02X} {02X}', [rxbuf[0], rxbuf[1], rxbuf[2], rxbuf[3]] )
+
+endfunc
