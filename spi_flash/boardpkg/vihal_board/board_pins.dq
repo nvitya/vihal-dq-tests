@@ -4,9 +4,11 @@
 use vihal/hwpins
 use vihal/hwuart
 use vihal/hwqspi
+use vihal/hwspi
 
 var conuart <- OHwUart()
 var fl_qspi <- OHwQspi()
+var fl_spi  <- OHwSpi()
 
 var nvsaddr_test_start : uint = 0x000000
 
@@ -48,7 +50,8 @@ func BoardPinsInit():
     // for read speeds over 24 MHz dual or quad mode is required.
     // the writes are forced to single line mode (SSS) because the RP does not support SSM mode at write
     fl_qspi.multi_line_count = 4
-    fl_qspi.speed = 66000000     // this is preatty high speed, but seems to work
+    fl_qspi.speed = 33000000     // this is preatty high speed, but seems to work
+    //fl_qspi.speed = 66000000     // this is preatty high speed, but seems to work
     fl_qspi.Init()
 
     nvsaddr_test_start = 0x100000  // start at 1M

@@ -37,6 +37,7 @@ func _start(self_flash : int)  [[cexport, used, section('.startup')]]:
 
     PrintLn('--------------------------------------------------------')
     PrintLn('VIHAL-DQ SPI Flash Test')
+    PrintLn('CPU Clock = {}', SystemCoreClock)
 
 	TestSpiFlash()
 

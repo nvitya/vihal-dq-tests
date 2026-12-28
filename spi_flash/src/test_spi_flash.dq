@@ -5,15 +5,247 @@ implementation
 
 use print
 use vihal_board/board_pins
+use vihal/modules/spiflash/spiflash
 
-var rxbuf : [64] byte
+var spiflash <- OSpiFlash()
+
+var rxbuf   : [64] byte
+var databuf : [8 * 1024] byte  [[align(8)]]
+
+var readlen : uint = 256
+
+func ShowMem(addr : pointer, len : uint):
+    var cp :? = ^byte(addr)
+    PrintLn("Dumping memory at {08X}, len = {}", [uint(addr), len])
+    var n : uint = 0
+    while n < len:
+        Print(" {02X}", cp^)
+        ++cp
+        if n mod 16 == 15:
+            PrintLn()
+        endif
+        ++n
+    endwhile
+    PrintLn()
+endfunc
+
+func TestRealiability():
+    PrintLn("Reliability test begin")
+
+    var value         : uint
+    const begin_value : uint = 0xc35a7291 + 1
+    const value_add   : uint = 33
+    var dp   : ^uint32
+    var endp :? = ^uint32(%databuf[SizeOf(databuf)])
+
+    const test_length : uint = SizeOf(databuf)
+
+  #if true
+
+    PrintLn("Erasing the first {} k...", test_length div 1024)
+    spiflash.StartEraseMem(nvsaddr_test_start, test_length)
+    spiflash.WaitForComplete()
+    PrintLn("Erase complete. Erase check...")
+    MemSet(%databuf[0], 0x55, SizeOf(databuf))
+    spiflash.StartReadMem(nvsaddr_test_start, %databuf[0], SizeOf(databuf))
+    spiflash.WaitForComplete()
+
+    var mismatch_cnt : uint = 0
+
+    dp = ^uint32(%databuf[0])
+    while dp < endp:
+        if dp^ <> 0xFFFFFFFF:
+            ++mismatch_cnt
+        endif
+        ++dp
+    endwhile
+
+    if mismatch_cnt <> 0:
+        PrintLn("Erase ERROR! Mismatch count: {}", mismatch_cnt)
+    else:
+        PrintLn("Erase ok.")
+    endif
+
+    PrintLn("Writing blocks...")
+    // fill the buffer:
+    dp = ^uint32(%databuf[0])
+    value = begin_value
+    while dp < endp:
+        dp^ = value
+        ++dp
+        value += value_add
+    endwhile
+    spiflash.StartWriteMem(nvsaddr_test_start, %databuf[0], SizeOf(databuf))
+    spiflash.WaitForComplete()
+
+  #endif
+
+    PrintLn("Reading back...")
+    MemSet(%databuf[0], 0, SizeOf(databuf))
+    spiflash.StartReadMem(nvsaddr_test_start, %databuf[0], SizeOf(databuf))
+    spiflash.WaitForComplete()
+
+    PrintLn("Comparing...")
+
+    mismatch_cnt = 0
+    value = begin_value
+    dp = ^uint32(%databuf[0])
+    while dp < endp:
+        if dp^ <> value:
+            ++mismatch_cnt
+        endif
+        ++dp
+        value += value_add
+    endwhile
+
+    if mismatch_cnt <> 0:
+        PrintLn("ERROR! Mismatch count: {}", mismatch_cnt)
+    else:
+        PrintLn("Content check ok.")
+    endif
+
+    PrintLn("Reliability Test Finished.")
+endfunc
+
+
+func TestSimpleReadWrite():
+    var i : int
+    var testlen : uint = SizeOf(databuf)
+
+    PrintLn("Testing simple Read, Erase, Write")
+
+    PrintLn("Initial read...")
+    spiflash.StartReadMem(nvsaddr_test_start, %databuf[0], testlen)
+    spiflash.WaitForComplete()
+    ShowMem(%databuf[0], readlen)
+
+#if true
+    PrintLn("Erase sector...")
+    spiflash.StartEraseMem(nvsaddr_test_start, testlen)
+    spiflash.WaitForComplete()
+    PrintLn("Erase complete.")
+
+    spiflash.StartReadMem(nvsaddr_test_start, %databuf[0], testlen)
+    spiflash.WaitForComplete()
+    ShowMem(%databuf[0], readlen)
+#endif
+
+#if true
+    PrintLn("Writing memory...")
+
+    i = 0
+    while i < SizeOf(databuf):
+        databuf[i] = 0xF0 + i
+        ++i
+    endwhile
+
+    spiflash.StartWriteMem(nvsaddr_test_start, %databuf[0], testlen)
+    spiflash.WaitForComplete()
+
+    PrintLn("Reading memory...")
+    // set the memory contents to some invalid one
+    i = 0
+    while i < SizeOf(databuf):
+        databuf[i] = 0x55  // + i);
+        ++i
+    endwhile
+
+    spiflash.StartReadMem(nvsaddr_test_start, %databuf[0], testlen)
+    spiflash.WaitForComplete()
+
+    PrintLn("Memory read finished")
+
+    ShowMem(%databuf[0], readlen)
+
+    var errorcnt : uint = 0
+    i = 0
+    while i < SizeOf(databuf):
+        if databuf[i] <> (0xF0 + i) & 0xFF:
+            ++errorcnt
+        endif
+        ++i
+    endwhile
+
+    if errorcnt <> 0:
+        PrintLn("ERROR COUNT: {}", errorcnt)
+    else:
+        PrintLn("content ok.")
+    endif
+
+    PrintLn("Test finished.")
+    PrintLn()
+#endif
+endfunc
+
+func TestQspi():
+    fl_qspi.StartReadData(0x9F, 0, %rxbuf[0], 4)
+    fl_qspi.WaitFinish()
+    PrintLn('Flash ID = {02X} {02X} {02X} {02X}', [rxbuf[0], rxbuf[1], rxbuf[2], rxbuf[3]] )
+endfunc
+
+func TestReadOnly():
+    var i : int
+
+    PrintLn("Testing Read Only")
+
+    PrintLn("Reading memory...")
+
+    spiflash.StartReadMem(nvsaddr_test_start, %databuf[0], 4)  // sizeof(databuf));
+    spiflash.WaitForComplete()
+
+    PrintLn("Memory read finished")
+
+    ShowMem(%databuf[0], 4)  // readlen);
+endfunc
+
 
 func TestSpiFlash():
     PrintLn('Testing SPI Flash')
 
-    fl_qspi.StartReadData(0x9F, 0, %rxbuf[0], 4)
-    fl_qspi.WaitFinish()
+    var spispeed : uint = 0
+    var lanes    : uint = 1
+    var driver   : ^char = "SPI"
 
-    PrintLn('Flash ID = {02X} {02X} {02X} {02X}', [rxbuf[0], rxbuf[1], rxbuf[2], rxbuf[3]] )
+    if fl_qspi.initialized:
+        spiflash.qspi = fl_qspi
+        spispeed = fl_qspi.speed
+        lanes = fl_qspi.multi_line_count
+        driver = "QSPI"
 
+        // TestQspi()
+
+    else:
+        spiflash.spi = fl_spi
+        spispeed = fl_spi.speed
+    endif
+
+    PrintLn("driver = {}, speed = {}, lanes = {}", [driver, spispeed, lanes])
+
+    spiflash.has4kerase = true
+
+    if not spiflash.Init():
+        PrintLn("SPI Flash init failed!")
+        return
+    endif
+
+    PrintLn('Flash ID = {06X}, size = {}', [spiflash.idcode, spiflash.bytesize])
+
+    PrintLn("SPI Flash initialized, ID CODE = {06X}, kbyte size = {}", [spiflash.idcode, spiflash.bytesize >> 10] )
+    PrintLn("Test flash address: 0x{08X}", nvsaddr_test_start)
+    PrintLn("Test buffer size: {}", SizeOf(databuf))
+
+#if false
+    TestReadOnly()
+    TestReadOnly()
+    spiflash.ReadIdCode()
+    PrintLn("SPI Flash initialized, ID CODE = {06X}, kbyte size = {}", [spiflash.idcode, spiflash.bytesize >> 10] )
+    TestReadOnly()
+    TestReadOnly()
+#endif
+
+    TestSimpleReadWrite()
+
+    TestRealiability()
+
+    PrintLn('SPI Flash test finished.')
 endfunc
