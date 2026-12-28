@@ -25,20 +25,18 @@ func BoardPinsInit():
     conuart.Init(3) // USART3
 endfunc
 
-#elifdef BOARD_DISCOVERY_F072
+#elifdef BOARD_RPI_PICO
 
-const LED_COUNT : int = 4
+const LED_COUNT : int = 1
 
-var led1 <- OGpioPin(PORTNUM_C, 6, false)
-var led2 <- OGpioPin(PORTNUM_C, 8, false)
-var led3 <- OGpioPin(PORTNUM_C, 9, false)
-var led4 <- OGpioPin(PORTNUM_C, 7, false)
+var led1 <- OGpioPin(0, 25, false)
 
 func BoardPinsInit():
     led1.Setup(PINCFG_OUTPUT)
-    led2.Setup(PINCFG_OUTPUT)
-    led3.Setup(PINCFG_OUTPUT)
-    led4.Setup(PINCFG_OUTPUT)
+
+    PinSetup(0,  0, PINCFG_OUTPUT | PINCFG_AF_2) // UART0_TX:
+    PinSetup(0,  1, PINCFG_INPUT  | PINCFG_AF_2) // UART0_RX:
+    conuart.Init(0)
 endfunc
 
 #else
