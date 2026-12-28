@@ -2,37 +2,38 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "uart: NUCLEO_F746",
+            "name": "OpenOCD-Flash: configured",
             "type": "cortex-debug",
             "request": "launch",
 
             "servertype": "external",
-            "gdbTarget": "localhost:2331",
+            "gdbTarget": "localhost:3333",
 
             "device": "Cortex-M7",
             "interface": "swd",
 
             "cwd": "${workspaceFolder}",
-            "executable": "${workspaceFolder}/uart_nucleo_f746.elf",
+            "executable": "${workspaceFolder}/${config:dq.debugTarget}.elf",
 
             "gdbPath": "/usr/bin/gdb-multiarch",
             "objdumpPath": "/usr/bin/llvm-objdump",
 
-            "preLaunchTask": "uart: NUCLEO_F746",
+            "preLaunchTask": "configured_task",
 
             "overrideLaunchCommands": [
-                "monitor reset",
+                "monitor reset halt",
                 "-target-download",
                 "set $pc = soft_entry"
             ],
 
             "overrideResetCommands": [
-                "monitor reset",
+                "monitor reset halt",
                 "set $pc = soft_entry"
             ],
 
-            "runToEntryPoint": "_start",
+            "breakAfterReset": false,
             "showDevDebugOutput": "raw"
         }
     ]
+
 }

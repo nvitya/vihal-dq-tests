@@ -3,7 +3,5 @@
   "dq.debugCwd":    ".",
 
   "dq.languageServerProject": "uart_rpi_pico.dqproj",
-  "dq.languageServerPath": "dq-comp",
-
-  "cortex-debug.variableUseNaturalFormat": false
+  "dq.languageServerPath": "dq-comp"
 }
