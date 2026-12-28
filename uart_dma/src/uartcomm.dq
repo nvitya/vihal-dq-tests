@@ -64,9 +64,6 @@ implementation
 
 use vihal/platform
 
-
-// the TUartComm::InitHw() are moved to the board_pins.cpp
-
 func TUartComm.Init(auart : OHwUart) -> bool:
     use *
     initialized = false
