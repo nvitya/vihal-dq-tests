@@ -1,0 +1,66 @@
+
+// print implementation using the console uart
+
+func Print(fmt : rostr) [[overload]] ..
+func Print(fmt : rostr, args : varargs) [[overload]] ..
+func PrintLn() [[overload]] ..
+func PrintLn(fmt : rostr) [[overload]] ..
+func PrintLn(fmt : rostr, args : varargs) [[overload]] ..
+func PrintFlush() ..
+
+implementation
+
+use rtl/textformat
+use vihal/hwuart
+use vihal_board/board_pins
+
+object OTextSinkUart(OTextSink):
+    uart : OHwUart
+
+    func *Create():
+        inherited Create()
+        uart = @board_pins.conuart
+    endfunc
+
+    func Write(atext : strslice) [[override]]:
+        for i : int = 0 count atext.length:
+            uart.SendByte(Ord(atext[i]))
+        endfor
+    endfunc
+
+    func WriteChar(ch : char)   [[override]]:
+        uart.SendByte(Ord(ch))
+    endfunc
+endobject
+
+var conuart_sink      <- OTextSinkUart()
+var conuart_formatter <- OTextFormatter(conuart_sink)
+
+func Print(fmt : rostr) [[overload]]:
+    conuart_sink.Write(fmt)
+endfunc
+
+func Print(fmt : rostr, args : varargs) [[overload]]:
+    conuart_formatter.Format(fmt, args)
+endfunc
+
+func PrintLn() [[overload]]:
+    conuart_sink.WriteChar('\r')
+    conuart_sink.WriteChar('\n')
+endfunc
+
+func PrintLn(fmt : rostr) [[overload]]:
+    conuart_sink.Write(fmt)
+    conuart_sink.WriteChar('\r')
+    conuart_sink.WriteChar('\n')
+endfunc
+
+func PrintLn(fmt : rostr, args : varargs) [[overload]]:
+    conuart_formatter.Format(fmt, args)
+    conuart_sink.WriteChar('\r')
+    conuart_sink.WriteChar('\n')
+endfunc
+
+func PrintFlush():
+    //
+endfunc

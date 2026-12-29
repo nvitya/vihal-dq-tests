@@ -1,0 +1,24 @@
+// DQ project file for the "uart" test
+
+var VIHAL = PackagePath('vihal')
+
+main      = 'src/main_self_flash.dq'
+output    = '\{PROJECT_NAME}.elf'
+build_tag = '\{PROJECT_NAME}'
+
+link     = true
+
+optlevel  = 1
+lto       = true
+debuginfo = true
+
+exceptions  = false
+target      = 'arm_m0-bare'
+linkerpath  = '\{VIHAL}/core/ld'
+linkoption  = '--gc-sections'
+pkg_path    = './boardpkg'
+linkscript  = '\{VIHAL}/armm/rp/_20/RP2040_ram.ld'
+
+linkoption = '--Map=\{PROJECT_NAME}.map'
+
+define BOARD_RPI_PICO

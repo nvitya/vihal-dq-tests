@@ -1,0 +1,7 @@
+{
+  "dq.debugTarget": "self_flash_rpi_pico",
+  "dq.debugCwd":    ".",
+
+  "dq.languageServerProject": "self_flash_rpi_pico.dqproj",
+  "dq.languageServerPath": "dq-comp"
+}

@@ -1,0 +1,48 @@
+
+//use vihal/platform
+//use vihal/clockcnt
+use vihal/hwpins
+use vihal/hwuart
+use vihal/hwqspi
+use vihal/hwspi
+use vihal/modules/spiflash
+
+var conuart  <- OHwUart()
+var spiflash <- OSpiFlash()
+
+// one of these must be initialized:
+var fl_qspi  <- OHwQspi()
+var fl_spi   <- OHwSpi()
+
+#if false
+
+#elifdef BOARD_RPI_PICO
+
+const LED_COUNT : int = 1
+
+var led1 <- OGpioPin(0, 25, false)
+
+func BoardPinsInit():
+    led1.Setup(PINCFG_OUTPUT)
+
+    PinSetup(0,  0, PINCFG_OUTPUT | PINCFG_AF_2) // UART0_TX:
+    PinSetup(0,  1, PINCFG_INPUT  | PINCFG_AF_2) // UART0_RX:
+    conuart.Init(0)
+
+    // because of the transfers are unidirectional the same DMA channel can be used here:
+    fl_qspi.txdmachannel = 7
+    fl_qspi.rxdmachannel = 7
+    // for read speeds over 24 MHz dual or quad mode is required.
+    // the writes are forced to single line mode (SSS) because the RP does not support SSM mode at write
+    fl_qspi.multi_line_count = 4
+    fl_qspi.speed = 33000000
+    fl_qspi.Init()
+
+    spiflash.qspi = fl_qspi
+    spiflash.has4kerase = true
+    spiflash.Init()
+endfunc
+
+#else
+  #error "Unhandled board"
+#endif
