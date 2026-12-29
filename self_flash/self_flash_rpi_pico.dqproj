@@ -17,7 +17,7 @@ target      = 'arm_m0-bare'
 linkerpath  = '\{VIHAL}/core/ld'
 linkoption  = '--gc-sections'
 pkg_path    = './boardpkg'
-linkscript  = '\{VIHAL}/armm/rp/_20/RP2040_ram.ld'
+linkscript  = '\{VIHAL}/armm/rp/_20/RP2040_self_flash.ld'
 
 linkoption = '--Map=\{PROJECT_NAME}.map'
 
